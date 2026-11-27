@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "KN Space Simulator",
+    "slug": "kn-space-simulator",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#040C1C",
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#040C1C"
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.nicobelay.knspacesimulator",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.nicobelay.knspacesimulator",
+      "supportsTablet": true
+    }
+  }
+}
