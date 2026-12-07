@@ -883,6 +883,43 @@ function setTab(tb: Tab) {
 }
 
 // ——— arranque
+// ——— carga recibida por enlace (p. ej. «Ver en 3D» de KN Autopilot):
+// ?nombre=Oss → Lliçà&vehiculo=semi-lona&n=16&unidad=eur&kg=4110&L=120&W=80&H=150&remontable=0
+// o ?carga=16 europalets 120x80x150 4110 kg (texto libre, como «Pegar texto»)
+function fromLink() {
+  let q: URLSearchParams;
+  try { q = new URLSearchParams(location.search); } catch { return; }
+  const num = (k: string) => { const v = parseFloat(String(q.get(k) || '').replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; };
+  const stack = q.get('remontable') === '1';
+  const lines: LoadLine[] = [];
+  const n = Math.round(num('n'));
+  if (n) {
+    const key = UNITS.some((u) => u.key === q.get('unidad')) ? q.get('unidad')! : 'eur';
+    const u = unitByKey(key), kg = num('kg');
+    lines.push(newLine(key, {
+      name: q.get('mercancia') || t(u.name), qty: n, L: num('L') || u.L, W: num('W') || u.W, H: num('H') || u.H,
+      weight: kg ? Math.round((kg / n) * 10) / 10 : u.weight, stackable: stack, maxLayers: stack ? Math.max(2, u.maxLayers) : 1,
+      maxTopLoad: stack ? u.maxTopLoad : 0,
+    }, lines));
+  } else if (q.get('carga')) {
+    for (const it of parseText(q.get('carga')!).items) {
+      const key = it.unit === 'pallet' || it.unit === 'box' ? (it.unit === 'box' ? 'box' : 'custom') : it.unit;
+      const u = unitByKey(key);
+      const over: Partial<LoadLine> = { name: it.name || t(u.name), qty: Math.max(1, Math.round(it.qty)), L: it.L, W: it.W, H: it.H || u.H,
+        weight: it.weight, stackable: stack || it.stackable, maxLayers: stack || it.stackable ? Math.max(2, u.maxLayers) : u.maxLayers };
+      if (it.unit === 'pallet') Object.assign(over, { shape: 'pallet', palletH: 14.4 });
+      lines.push(newLine(key, over, lines));
+    }
+  }
+  if (!lines.length) return;
+  const veh = q.get('vehiculo') || '';
+  const name = q.get('nombre') || t('Carga recibida');
+  plan = { id: uid(), name, vehicleId: VEHICLES.some((v) => v.id === veh) ? veh : 'semi-lona', lines, updated: Date.now() };
+  plans = [plan, ...plans.filter((p) => p.name !== name)];  // la misma carga abierta otra vez: no se duplica en Planes
+  store(LS_PLANS, plans); store(LS_CUR, plan.id);
+  try { history.replaceState(null, '', location.pathname); } catch { /* sin historial (archivo local) */ }
+}
+
 export function start() {
   const sat = (window as any).__knInsets;
   if (sat) {
@@ -947,6 +984,7 @@ export function start() {
     plan.lines = ex.build();
     plans = [plan];
   }
+  fromLink();
   document.documentElement.lang = getLang();
   viewer = new Viewer($<HTMLCanvasElement>('#cv'));
   bind();
